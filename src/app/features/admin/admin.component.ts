@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { roleLabel } from '../../core/models/role.js';
 import { Users, User } from '../../core/services/users.js';
 
 @Component({
@@ -36,6 +37,7 @@ import { Users, User } from '../../core/services/users.js';
                   <th class="px-6 py-4 text-sm font-semibold text-slate-600">Nom</th>
                   <th class="px-6 py-4 text-sm font-semibold text-slate-600">Email</th>
                   <th class="px-6 py-4 text-sm font-semibold text-slate-600">Rôle</th>
+                  <th class="px-6 py-4 text-sm font-semibold text-slate-600">Profession</th>
                   <th class="px-6 py-4 text-sm font-semibold text-slate-600">Actions</th>
                 </tr>
               </thead>
@@ -43,13 +45,12 @@ import { Users, User } from '../../core/services/users.js';
                 <tr *ngFor="let user of users()">
                   <td class="px-6 py-4 text-sm text-slate-900">{{ user.firstName }} {{ user.lastName || '' }}</td>
                   <td class="px-6 py-4 text-sm text-slate-600">{{ user.email }}</td>
-                  <td class="px-6 py-4 text-sm text-emerald-700">
-                    {{ user.role === 'teacher' ? 'Enseignant' : user.role === 'admin' ? 'Administrateur' : 'Étudiant' }}
-                  </td>
+                  <td class="px-6 py-4 text-sm text-emerald-700">{{ label(user) }}</td>
+                  <td class="px-6 py-4 text-sm text-slate-600">{{ user.profession || '—' }}</td>
                   <td class="px-6 py-4 text-sm text-slate-600">Modifier</td>
                 </tr>
                 <tr *ngIf="!users().length">
-                  <td colspan="4" class="px-6 py-6 text-sm text-slate-600">Aucun utilisateur trouvé.</td>
+                  <td colspan="5" class="px-6 py-6 text-sm text-slate-600">Aucun utilisateur trouvé.</td>
                 </tr>
               </tbody>
             </table>
@@ -65,6 +66,11 @@ export class AdminComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   constructor(private usersService: Users) {}
+
+  /** Libellé du rôle technique affiché dans le tableau. */
+  label(user: User): string {
+    return roleLabel(user.role);
+  }
 
   ngOnInit() {
     this.loadUsers();

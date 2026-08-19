@@ -45,6 +45,12 @@ export const routes: Routes = [
     canActivate: [authGuard, roleGuard(['student'])],
     loadComponent: () => import('./features/etudiant/etudiant.component.js').then(m => m.EtudiantComponent),
   },
+  // Créneaux publiés par les enseignants, point d'entrée de la réservation
+  {
+    path: 'student/availabilities',
+    canActivate: [authGuard, roleGuard(['student'])],
+    loadComponent: () => import('./features/etudiant/availabilities.component.js').then(m => m.StudentAvailabilitiesComponent),
+  },
   // Formulaire de création de rendez-vous — réservé au rôle 'student'
   {
     path: 'student/appointment/create',

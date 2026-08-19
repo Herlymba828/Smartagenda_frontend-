@@ -1,10 +1,18 @@
 import { Component, signal, OnInit } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Auth, UserProfile } from '../../core/services/auth.js';
 import { Rendezvous } from '../../core/services/rendezvous.js';
+import { Toasts } from '../../core/services/toast.js';
 import { Users, User } from '../../core/services/users.js';
+
+/** Convertit une date ISO en valeur acceptée par <input type="datetime-local">. */
+const toLocalInputValue = (iso: string): string => {
+  const date = new Date(iso);
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+};
 
 @Component({
   selector: 'app-create-appointment',
@@ -126,9 +134,13 @@ export class CreateAppointmentComponent implements OnInit {
     private rendezvous: Rendezvous,
     private users: Users,
     private router: Router,
+    private route: ActivatedRoute,
+    private toasts: Toasts,
   ) {}
 
   async ngOnInit() {
+    this.prefillFromAvailability();
+
     try {
       this.loading.set(true);
       this.profile.set(await this.auth.ensureProfile());
@@ -160,11 +172,25 @@ export class CreateAppointmentComponent implements OnInit {
         description: this.description,
         isVirtual: this.isVirtual,
       });
+      this.toasts.success('Rendez-vous demandé : l\u2019enseignant a été notifié.');
       await this.router.navigate(['/student']);
     } catch {
       this.error.set('Erreur lors de la création du rendez-vous.');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Reprend le créneau choisi sur la page des disponibilités, s'il y en a un. */
+  private prefillFromAvailability() {
+    const params = this.route.snapshot.queryParamMap;
+    const teacherId = params.get('teacherId');
+    const startAt = params.get('startAt');
+    const endAt = params.get('endAt');
+
+    if (teacherId) this.teacherId = Number(teacherId);
+    if (startAt) this.startAt = toLocalInputValue(startAt);
+    if (endAt) this.endAt = toLocalInputValue(endAt);
+    this.subject = params.get('subject') || this.subject;
   }
 }

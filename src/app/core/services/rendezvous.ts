@@ -83,6 +83,22 @@ export class Rendezvous {
     );
   }
 
+  /**
+   * Confirme ou annule un rendez-vous (PATCH /appointments/:id/status).
+   * La confirmation est réservée à l'enseignant du rendez-vous côté backend.
+   */
+  updateAppointmentStatus(
+    id: number,
+    status: 'confirmed' | 'cancelled',
+  ): Promise<Appointment> {
+    return firstValueFrom(
+      this.http.patch<Appointment>(
+        `${this.api.baseUrl}/appointments/${id}/status`,
+        { status },
+      ),
+    );
+  }
+
   /** Annule/supprime un rendez-vous par son identifiant (DELETE /appointments/:id). */
   deleteAppointment(id: number): Promise<void> {
     return firstValueFrom(

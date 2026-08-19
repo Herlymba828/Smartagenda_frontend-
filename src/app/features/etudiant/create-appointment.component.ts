@@ -2,6 +2,7 @@ import { Component, signal, OnInit } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { isProviderRole } from '../../core/models/role.js';
 import { Auth, UserProfile } from '../../core/services/auth.js';
 import { Rendezvous } from '../../core/services/rendezvous.js';
 import { Toasts } from '../../core/services/toast.js';
@@ -25,21 +26,21 @@ const toLocalInputValue = (iso: string): string => {
           <div class="mb-8">
             <p class="text-sm font-semibold uppercase tracking-[0.24em] text-slate-500">Nouveau rendez-vous</p>
             <h1 class="mt-3 text-3xl font-semibold text-slate-900">Planifiez votre prochain entretien</h1>
-            <p class="mt-2 text-slate-600">Sélectionnez un enseignant et définissez la date, l’heure et le sujet du rendez-vous.</p>
+            <p class="mt-2 text-slate-600">Sélectionnez un prestataire et définissez la date, l’heure et le sujet du rendez-vous.</p>
           </div>
 
           <form #appointmentForm="ngForm" (ngSubmit)="submit(appointmentForm)" class="space-y-6">
             <div class="grid gap-4 sm:grid-cols-2">
               <label class="space-y-2">
-                <span class="text-sm font-medium text-slate-700">Enseignant</span>
+                <span class="text-sm font-medium text-slate-700">Prestataire</span>
                 <select
                   name="teacherId"
                   [(ngModel)]="teacherId"
                   required
                   class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-200"
                 >
-                  <option value="" disabled>Choisissez un enseignant</option>
-                  <option *ngFor="let teacher of teachers()" [value]="teacher.id">{{ teacher.firstName }} {{ teacher.lastName || '' }} - {{ teacher.email }}</option>
+                  <option value="" disabled>Choisissez un prestataire</option>
+                  <option *ngFor="let teacher of teachers()" [value]="teacher.id">{{ teacher.firstName }} {{ teacher.lastName || '' }}{{ teacher.profession ? ' (' + teacher.profession + ')' : '' }} - {{ teacher.email }}</option>
                 </select>
               </label>
 
@@ -145,9 +146,9 @@ export class CreateAppointmentComponent implements OnInit {
       this.loading.set(true);
       this.profile.set(await this.auth.ensureProfile());
       const allUsers = await this.users.listUsers();
-      this.teachers.set(allUsers.filter((user: User) => user.role === 'teacher'));
+      this.teachers.set(allUsers.filter((user: User) => isProviderRole(user.role)));
     } catch {
-      this.error.set('Impossible de charger les enseignants.');
+      this.error.set('Impossible de charger les prestataires.');
     } finally {
       this.loading.set(false);
     }
@@ -172,7 +173,7 @@ export class CreateAppointmentComponent implements OnInit {
         description: this.description,
         isVirtual: this.isVirtual,
       });
-      this.toasts.success('Rendez-vous demandé : l\u2019enseignant a été notifié.');
+      this.toasts.success('Rendez-vous demandé : le prestataire a été notifié.');
       await this.router.navigate(['/student']);
     } catch {
       this.error.set('Erreur lors de la création du rendez-vous.');

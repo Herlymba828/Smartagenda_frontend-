@@ -3,6 +3,7 @@ import { NgFor, NgIf } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { isClientRole, isProviderRole, roleLabel } from './core/models/role.js';
 import { Auth } from './core/services/auth.js';
 import { Toasts } from './core/services/toast.js';
 
@@ -54,16 +55,17 @@ import { Toasts } from './core/services/toast.js';
               <a routerLink="/auth/login" *ngIf="!auth.isAuthenticated" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Connexion</a>
               <a routerLink="/auth/register" *ngIf="!auth.isAuthenticated" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Inscription</a>
               <!-- Liens de dashboard selon le rôle de l'utilisateur connecté -->
-              <a routerLink="/student" *ngIf="auth.isAuthenticated && auth.profile()?.role === 'student'" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Mon agenda</a>
-              <a routerLink="/student/availabilities" *ngIf="auth.isAuthenticated && auth.profile()?.role === 'student'" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Créneaux libres</a>
-              <a routerLink="/teacher" *ngIf="auth.isAuthenticated && auth.profile()?.role === 'teacher'" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Enseignant</a>
+              <a routerLink="/student" *ngIf="auth.isAuthenticated && isClient()" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Mon agenda</a>
+              <a routerLink="/student/availabilities" *ngIf="auth.isAuthenticated && isClient()" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Créneaux libres</a>
+              <a routerLink="/teacher" *ngIf="auth.isAuthenticated && isProvider()" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Mes créneaux</a>
               <a routerLink="/admin" *ngIf="auth.isAuthenticated && auth.profile()?.role === 'admin'" class="rounded-full px-4 py-2 transition hover:bg-slate-100">Admin</a>
             </nav>
 
             <div *ngIf="auth.isAuthenticated; else guestActions" class="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
               <div class="text-sm text-slate-600">
                 <p class="font-medium text-slate-900">{{ auth.profile()?.firstName }} {{ auth.profile()?.lastName }}</p>
-                <p class="text-xs uppercase tracking-[0.24em] text-slate-500">{{ roleLabel() }}</p>
+                <p class="text-xs uppercase tracking-[0.24em] text-slate-500">{{ userRoleLabel() }}</p>
+                <p *ngIf="auth.profile()?.profession" class="text-xs text-slate-500">{{ auth.profile()?.profession }}</p>
               </div>
               <button (click)="logout()" class="rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">Déconnexion</button>
             </div>
@@ -129,19 +131,22 @@ export class App implements OnInit {
     this.menuOpen.update((open) => !open);
   }
 
-  /**
-   * Retourne le libellé français du rôle de l'utilisateur connecté.
-   * Utilisé dans le header pour afficher "Enseignant", "Administrateur" ou "Étudiant".
-   */
-  roleLabel(): string {
-    switch (this.auth.profile()?.role) {
-      case 'teacher':
-        return 'Enseignant';
-      case 'admin':
-        return 'Administrateur';
-      default:
-        return 'Étudiant';
-    }
+  /** Libellé du rôle technique affiché dans le header. */
+  userRoleLabel(): string {
+    const role = this.auth.profile()?.role;
+    return role ? roleLabel(role) : '';
+  }
+
+  /** Vrai si l'utilisateur connecté réserve des créneaux. */
+  isClient(): boolean {
+    const role = this.auth.profile()?.role;
+    return !!role && isClientRole(role);
+  }
+
+  /** Vrai si l'utilisateur connecté publie des créneaux. */
+  isProvider(): boolean {
+    const role = this.auth.profile()?.role;
+    return !!role && isProviderRole(role);
   }
 
   /** Déconnecte l'utilisateur et redirige vers la page d'accueil. */

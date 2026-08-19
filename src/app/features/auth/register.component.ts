@@ -65,18 +65,32 @@ import { Auth } from '../../core/services/auth.js';
             </label>
           </div>
 
-          <label class="space-y-2">
-            <span class="text-sm font-medium text-slate-700">Rôle</span>
-            <select
-              name="role"
-              [(ngModel)]="role"
-              required
-              class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
-            >
-              <option value="student">Étudiant</option>
-              <option value="teacher">Enseignant</option>
-            </select>
-          </label>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="space-y-2">
+              <span class="text-sm font-medium text-slate-700">Comment utilisez-vous SmartAgenda ?</span>
+              <select
+                name="role"
+                [(ngModel)]="role"
+                required
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
+              >
+                <option value="client">Je réserve des rendez-vous (client)</option>
+                <option value="prestataire">Je propose des rendez-vous (prestataire)</option>
+              </select>
+            </label>
+
+            <label class="space-y-2">
+              <span class="text-sm font-medium text-slate-700">Profession</span>
+              <input
+                name="profession"
+                [(ngModel)]="profession"
+                required
+                maxlength="120"
+                placeholder="Médecin, coiffeur, avocat, particulier..."
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
+              />
+            </label>
+          </div>
 
           <div *ngIf="error()" class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error() }}</div>
 
@@ -102,7 +116,8 @@ export class RegisterComponent {
   lastName = '';
   email = '';
   password = '';
-  role: 'student' | 'teacher' = 'student';
+  role: 'client' | 'prestataire' = 'client';
+  profession = '';
   error = signal<string | null>(null);
   loading = signal(false);
 
@@ -124,6 +139,7 @@ export class RegisterComponent {
         firstName: this.firstName,
         ...(this.lastName ? { lastName: this.lastName } : {}),
         role: this.role,
+        profession: this.profession,
       });
       await this.router.navigate([this.auth.getRoleRoute(user.role)]);
     } catch (error: unknown) {

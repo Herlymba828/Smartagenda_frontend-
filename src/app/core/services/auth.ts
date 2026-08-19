@@ -3,6 +3,7 @@ import { Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { Api } from './api.js';
+import { isProviderRole, UserRole } from '../models/role.js';
 
 /** Réponse retournée par l'endpoint POST /auth/login. */
 export interface LoginResponse {
@@ -15,8 +16,16 @@ export interface RegisterPayload {
   password: string;
   firstName: string;
   lastName?: string;
-  /** Rôle demandé — seuls 'student' et 'teacher' sont acceptés par l'API. */
-  role?: 'student' | 'teacher';
+  /** Rôle technique — l'API n'accepte que 'client' ou 'prestataire'. */
+  role: 'client' | 'prestataire';
+  /** Profession déclarée, descriptive et obligatoire à l'inscription. */
+  profession: string;
+}
+
+/** Données envoyées à PATCH /auth/complete-profile. */
+export interface CompleteProfilePayload {
+  role: 'client' | 'prestataire';
+  profession: string;
 }
 
 /** Réponse retournée par l'endpoint POST /auth/register. */
@@ -31,8 +40,12 @@ export interface UserProfile {
   email: string;
   firstName: string;
   lastName?: string;
-  /** Rôle déterminant les accès et la redirection après connexion. */
-  role: 'student' | 'teacher' | 'admin';
+  /** Rôle technique déterminant les accès et la redirection après connexion. */
+  role: UserRole;
+  /** Profession déclarée, uniquement descriptive. */
+  profession?: string;
+  /** Faux tant que le rôle et la profession n'ont pas été renseignés. */
+  profileCompleted?: boolean;
 }
 
 /**
@@ -73,14 +86,10 @@ export class Auth {
    * Utilisé après connexion et par les guards pour rediriger vers la bonne page.
    */
   getRoleRoute(role: UserProfile['role']): string {
-    switch (role) {
-      case 'teacher':
-        return '/teacher';
-      case 'admin':
-        return '/admin';
-      default:
-        return '/student';
+    if (role === 'admin') {
+      return '/admin';
     }
+    return isProviderRole(role) ? '/teacher' : '/student';
   }
 
   /**
@@ -117,12 +126,29 @@ export class Auth {
   /**
    * Crée un compte via POST /auth/register et ouvre directement la session :
    * l'API renvoie le JWT et le profil, aucun login ni GET /users/me n'est nécessaire.
-   * @param payload - Informations du compte ; le rôle vaut 'student' par défaut côté API.
+   * @param payload - Informations du compte, rôle technique et profession inclus.
    */
   register(payload: RegisterPayload): Promise<RegisterResponse> {
     return firstValueFrom(
       this.http.post<RegisterResponse>(
         `${this.api.baseUrl}/auth/register`,
+        payload,
+      ),
+    ).then((response) => {
+      this.saveToken(response.access_token);
+      this.profile.set(response.user);
+      return response;
+    });
+  }
+
+  /**
+   * Renseigne le rôle technique et la profession d'un compte incomplet.
+   * L'API renvoie un nouveau JWT car le rôle fait partie du payload du token.
+   */
+  completeProfile(payload: CompleteProfilePayload): Promise<RegisterResponse> {
+    return firstValueFrom(
+      this.http.patch<RegisterResponse>(
+        `${this.api.baseUrl}/auth/complete-profile`,
         payload,
       ),
     ).then((response) => {

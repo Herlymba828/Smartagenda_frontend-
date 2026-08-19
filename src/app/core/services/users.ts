@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { Api } from './api.js';
+import { UserRole } from '../models/role.js';
 
 /** Données nécessaires à la création d'un utilisateur (POST /users). */
 export interface CreateUserDto {
@@ -10,8 +11,10 @@ export interface CreateUserDto {
   password: string;
   firstName: string;
   lastName?: string;
-  /** Rôle attribué à la création — détermine les accès de l'utilisateur. */
-  role: 'student' | 'teacher' | 'admin';
+  /** Rôle technique attribué à la création — détermine les accès de l'utilisateur. */
+  role: UserRole;
+  /** Profession déclarée, descriptive. */
+  profession?: string;
 }
 
 /** Représentation d'un utilisateur retournée par l'API (sans mot de passe). */
@@ -20,7 +23,8 @@ export interface User {
   email: string;
   firstName: string;
   lastName?: string;
-  role: 'student' | 'teacher' | 'admin';
+  role: UserRole;
+  profession?: string;
 }
 
 /**

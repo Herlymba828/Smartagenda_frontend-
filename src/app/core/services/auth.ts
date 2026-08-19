@@ -1,0 +1,134 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { Api } from './api.js';
+
+/** Réponse retournée par l'endpoint POST /auth/login. */
+export interface LoginResponse {
+  access_token: string;
+}
+
+/** Profil de l'utilisateur connecté, tel que retourné par GET /users/me. */
+export interface UserProfile {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName?: string;
+  /** Rôle déterminant les accès et la redirection après connexion. */
+  role: 'student' | 'teacher' | 'admin';
+}
+
+/**
+ * Service d'authentification.
+ *
+ * Gère le cycle de vie de la session utilisateur :
+ * - Stockage du token JWT dans localStorage
+ * - Signaux réactifs pour le token et le profil (utilisés dans les templates)
+ * - Login, logout, récupération et mise en cache du profil
+ *
+ * Le token est persisté en localStorage pour survivre aux rechargements de page.
+ * L'intercepteur authInterceptor l'injecte automatiquement dans chaque requête HTTP.
+ */
+@Injectable({
+  providedIn: 'root',
+})
+export class Auth {
+  /** Signal contenant le token JWT courant (null si non connecté). */
+  readonly token = signal<string | null>(localStorage.getItem('access_token'));
+
+  /** Signal contenant le profil de l'utilisateur connecté (null si non chargé). */
+  readonly profile = signal<UserProfile | null>(null);
+
+  constructor(private http: HttpClient, private api: Api) {}
+
+  /** Retourne le token JWT courant ou null. */
+  get accessToken(): string | null {
+    return this.token();
+  }
+
+  /** Indique si un token est présent (utilisateur potentiellement connecté). */
+  get isAuthenticated(): boolean {
+    return !!this.accessToken;
+  }
+
+  /**
+   * Retourne la route du dashboard correspondant au rôle de l'utilisateur.
+   * Utilisé après connexion et par les guards pour rediriger vers la bonne page.
+   */
+  getRoleRoute(role: UserProfile['role']): string {
+    switch (role) {
+      case 'teacher':
+        return '/teacher';
+      case 'admin':
+        return '/admin';
+      default:
+        return '/student';
+    }
+  }
+
+  /**
+   * Persiste ou supprime le token JWT dans localStorage et met à jour le signal.
+   * @param token - Token à sauvegarder, ou null pour le supprimer.
+   */
+  private saveToken(token: string | null): void {
+    if (token) {
+      localStorage.setItem('access_token', token);
+    } else {
+      localStorage.removeItem('access_token');
+    }
+    this.token.set(token);
+  }
+
+  /**
+   * Authentifie l'utilisateur auprès de l'API et stocke le token JWT reçu.
+   * @param email - Adresse email de l'utilisateur.
+   * @param password - Mot de passe en clair.
+   * @returns La réponse contenant l'access_token.
+   */
+  login(email: string, password: string): Promise<LoginResponse> {
+    return firstValueFrom(
+      this.http.post<LoginResponse>(`${this.api.baseUrl}/auth/login`, {
+        email,
+        password,
+      }),
+    ).then((response) => {
+      this.saveToken(response.access_token);
+      return response;
+    });
+  }
+
+  /**
+   * Déconnecte l'utilisateur : supprime le token et vide le profil en cache.
+   * Déclenché manuellement ou automatiquement par l'intercepteur sur un 401.
+   */
+  logout(): void {
+    this.saveToken(null);
+    this.profile.set(null);
+  }
+
+  /**
+   * Récupère le profil de l'utilisateur connecté depuis l'API (GET /users/me).
+   * Fait toujours un appel HTTP — préférer ensureProfile() pour utiliser le cache.
+   */
+  getProfile(): Promise<UserProfile> {
+    return firstValueFrom(
+      this.http.get<UserProfile>(`${this.api.baseUrl}/users/me`),
+    );
+  }
+
+  /**
+   * Retourne le profil en cache si disponible, sinon le récupère depuis l'API.
+   * À utiliser dans les guards et les composants pour éviter les appels redondants.
+   */
+  async ensureProfile(): Promise<UserProfile> {
+    const cached = this.profile();
+    if (cached) {
+      return cached;
+    }
+
+    const profile = await this.getProfile();
+    this.profile.set(profile);
+    return profile;
+  }
+}

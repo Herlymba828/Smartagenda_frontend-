@@ -2,7 +2,7 @@ services:
   backend:
     image: smartagenda-backend:latest
     build:
-      context: ../smartagenda-backend
+      context: ../Smartagenda
       dockerfile: Dockerfile
     container_name: smartagenda-backend
     ports:
@@ -13,6 +13,8 @@ services:
       DB_USER: postgres
       DB_PASSWORD: postgres
       DB_NAME: smartagenda
+      # Obligatoire : le backend refuse de démarrer sans JWT_SECRET
+      JWT_SECRET: ${JWT_SECRET:-devsecret}
     depends_on:
       db:
         condition: service_started
@@ -23,14 +25,12 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: smartagenda-frontend
+    # L'image de production sert le bundle via nginx sur le port 80
     ports:
-      - '4200:4200'
-    environment:
-      CHOKIDAR_USEPOLLING: 'true'
+      - '4200:80'
     depends_on:
       backend:
         condition: service_started
-    command: npm start
 
   db:
     image: postgres:15

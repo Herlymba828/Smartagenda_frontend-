@@ -9,6 +9,22 @@ export interface LoginResponse {
   access_token: string;
 }
 
+/** Données envoyées à POST /auth/register. */
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName?: string;
+  /** Rôle demandé — seuls 'student' et 'teacher' sont acceptés par l'API. */
+  role?: 'student' | 'teacher';
+}
+
+/** Réponse retournée par l'endpoint POST /auth/register. */
+export interface RegisterResponse {
+  access_token: string;
+  user: UserProfile;
+}
+
 /** Profil de l'utilisateur connecté, tel que retourné par GET /users/me. */
 export interface UserProfile {
   id: number;
@@ -94,6 +110,24 @@ export class Auth {
       }),
     ).then((response) => {
       this.saveToken(response.access_token);
+      return response;
+    });
+  }
+
+  /**
+   * Crée un compte via POST /auth/register et ouvre directement la session :
+   * l'API renvoie le JWT et le profil, aucun login ni GET /users/me n'est nécessaire.
+   * @param payload - Informations du compte ; le rôle vaut 'student' par défaut côté API.
+   */
+  register(payload: RegisterPayload): Promise<RegisterResponse> {
+    return firstValueFrom(
+      this.http.post<RegisterResponse>(
+        `${this.api.baseUrl}/auth/register`,
+        payload,
+      ),
+    ).then((response) => {
+      this.saveToken(response.access_token);
+      this.profile.set(response.user);
       return response;
     });
   }

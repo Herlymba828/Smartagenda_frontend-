@@ -3,7 +3,6 @@ import { NgIf } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/services/auth.js';
-import { Users } from '../../core/services/users.js';
 
 @Component({
   selector: 'app-register',
@@ -59,6 +58,8 @@ import { Users } from '../../core/services/users.js';
                 type="password"
                 [(ngModel)]="password"
                 required
+                minlength="6"
+                autocomplete="new-password"
                 class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-900 shadow-sm outline-none transition focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200"
               />
             </label>
@@ -105,7 +106,7 @@ export class RegisterComponent {
   error = signal<string | null>(null);
   loading = signal(false);
 
-  constructor(private users: Users, private auth: Auth, private router: Router) {}
+  constructor(private auth: Auth, private router: Router) {}
 
   async submit(form: NgForm) {
     if (form.invalid) {
@@ -117,16 +118,14 @@ export class RegisterComponent {
     this.error.set(null);
 
     try {
-      await this.users.createUser({
+      const { user } = await this.auth.register({
         email: this.email,
         password: this.password,
         firstName: this.firstName,
-        lastName: this.lastName,
+        ...(this.lastName ? { lastName: this.lastName } : {}),
         role: this.role,
       });
-      await this.auth.login(this.email, this.password);
-      const profile = await this.auth.ensureProfile();
-      await this.router.navigate([this.auth.getRoleRoute(profile.role)]);
+      await this.router.navigate([this.auth.getRoleRoute(user.role)]);
     } catch (error: unknown) {
       const responseMessage = this.getApiErrorMessage(error);
       this.error.set(responseMessage);
